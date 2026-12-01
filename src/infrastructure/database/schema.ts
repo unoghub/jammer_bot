@@ -9,6 +9,13 @@ export const guildSettings = sqliteTable("guild_settings", {
     .default(sql`(unixepoch())`),
 });
 
+export const jamSettings = sqliteTable("jam_settings", {
+  guild: text("guild_id").primaryKey(),
+  participantRole: text("participant_role"),
+  maintainerRole: text("maintainer_role"),
+  teamCategory: text("team_category"),
+});
+
 export const jamParticipants = sqliteTable("jam_participants", {
   userId: text("user_id").primaryKey(),
   name: text("name").notNull(),
