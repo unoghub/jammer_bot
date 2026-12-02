@@ -8,15 +8,15 @@ import { ReadyEvent } from "./events/ReadyEvent.ts";
 import { MessageEvent } from "./events/MessageEvent.ts";
 import { registerTeamModule } from "../modules/team/index.ts";
 import { registerJamModule } from "../modules/jam/index.ts";
+import { registerSettingsCommands } from "../modules/settings/index.ts";
 
 export function registerModules(container: DependencyContainer): void {
-  container
-    .resolve(MiddlewareRunner)
-    .register(container.resolve(LoggingMiddleware));
+  container.resolve(MiddlewareRunner).register(container.resolve(LoggingMiddleware));
   container.resolve(EventRegistry).register(container.resolve(ReadyEvent));
   // container.resolve(EventRegistry).register(container.resolve(MessageEvent));
   registerUtilityModule(container);
   registerModerationModule(container);
   registerTeamModule(container);
   registerJamModule(container);
+  registerSettingsCommands(container);
 }
