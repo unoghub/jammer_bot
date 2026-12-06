@@ -1,8 +1,9 @@
 import { EventEmitter } from "events";
 import { jamSettings } from "../database/schema";
-import type { JamSettingKey } from "./types";
+import { settingTypes, type JamSettingKey } from "./types";
 import type { DatabaseService } from "../database/DatabaseService";
 import { eq } from "drizzle-orm";
+import type { SettingType } from "./types";
 
 export interface SettingChangeEvent {
   oldValue: string | null;
@@ -15,7 +16,10 @@ export class BotSetting extends EventEmitter {
     private readonly db: DatabaseService,
   ) {
     super();
+    this.settingType = settingTypes[key];
   }
+
+  readonly settingType: SettingType;
 
   async get(guildId: string): Promise<string | null> {
     const db = this.db.db;
