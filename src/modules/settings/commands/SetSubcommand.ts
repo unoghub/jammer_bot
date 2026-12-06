@@ -1,26 +1,15 @@
-import { SlashCommandSubcommandBuilder } from "discord.js";
+import { ApplicationCommandOptionType, SlashCommandSubcommandBuilder } from "discord.js";
 import { Subcommand } from "../../../core/commands/Subcommand";
 import type { CommandContext } from "../../../core/commands/CommandContext";
-import { injectable } from "tsyringe";
-import { SettingsService } from "../../../infrastructure/settings/SettingsService";
 import { CommandError } from "../../../core/errors/CommandError";
-import type { JamSettingKey } from "../../../infrastructure/settings/types";
-import { SettingsSubcommandGroupFactory } from "../services/SettingsSubcommandGroupFactory";
 import { SettingsCommandService } from "../services/SettingsCommandService";
 
-@injectable()
 export class SetSubcommand extends Subcommand {
   readonly data = new SlashCommandSubcommandBuilder()
     .setName("set")
-    .setDescription("Set the value")
-    .addStringOption((option) =>
-      option.setName("value").setDescription("The value to set").setRequired(true),
-    );
+    .setDescription("Set the value");
 
-  constructor(
-    private readonly settings: SettingsService,
-    private readonly settingsCommand: SettingsCommandService,
-  ) {
+  constructor(private readonly settingsCommand: SettingsCommandService) {
     super();
   }
 
@@ -34,16 +23,20 @@ export class SetSubcommand extends Subcommand {
     if (!subcommandGroup) {
       throw new CommandError("No setting provided", "NO_SETTING");
     }
-    console.log(this.settingsCommand.snakeCaseTranslationMap);
-    const setting = this.settings.get(
-      this.settingsCommand.snakeCaseTranslationMap.get(subcommandGroup) as JamSettingKey,
-    );
+    const setting = this.settingsCommand.snakeCaseSettingsMap.get(subcommandGroup);
     if (!setting) {
       throw new CommandError("Setting not found", "SETTING_NOT_FOUND");
     }
 
-    const value = context.options.getString("value", true);
-    setting.set(guildId, value);
+    const value = context.options.get("value", true);
+    switch (value.type) {
+      case ApplicationCommandOptionType.Role:
+        setting.set(guildId, context.options.getRole("value", true).id);
+        break;
+      case ApplicationCommandOptionType.Channel:
+        setting.set(guildId, context.options.getChannel("value", true).id);
+        break;
+    }
 
     await context.editReply("Setting updated successfully");
   }
