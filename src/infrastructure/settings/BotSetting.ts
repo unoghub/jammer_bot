@@ -21,13 +21,17 @@ export class BotSetting extends EventEmitter {
 
   readonly settingType: SettingType;
 
-  async get(guildId: string): Promise<string | null> {
+  async get(guildId: string, required?: boolean): Promise<string | null> {
     const db = this.db.db;
     const [row] = await db
       .select({ guild: jamSettings.guild, value: jamSettings[this.key] })
       .from(jamSettings)
       .where(eq(jamSettings.guild, guildId))
       .$withCache();
+
+    if (required && !row) {
+      throw new Error(`Setting ${this.key} is required for guild ${guildId}`);
+    }
 
     return row?.value ?? null;
   }
