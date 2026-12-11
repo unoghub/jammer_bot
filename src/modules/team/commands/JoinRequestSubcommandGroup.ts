@@ -1,0 +1,103 @@
+import { injectable } from "tsyringe";
+import { SubcommandGroup } from "../../../core/commands/SubcommandGroup";
+import { SlashCommandSubcommandBuilder, SlashCommandSubcommandGroupBuilder } from "discord.js";
+import { CommandContext } from "../../../core/commands/CommandContext";
+import { TeamOwnerGuard } from "../guards/teamOwnerGuard";
+import { Subcommand } from "../../../core/commands/Subcommand";
+import { MembershipRequestService } from "../services/MembershipRequestService";
+
+@injectable()
+export class JoinRequestAcceptSubcommand extends Subcommand {
+  readonly data = new SlashCommandSubcommandBuilder()
+    .setName("accept")
+    .setDescription("Accept a join request")
+    .addUserOption((option) =>
+      option.setName("user").setDescription("The user to accept").setRequired(true),
+    );
+  override readonly guards;
+
+  constructor(
+    private readonly membershipRequest: MembershipRequestService,
+    teamOwnerGuard: TeamOwnerGuard,
+  ) {
+    super();
+    this.guards = [teamOwnerGuard];
+  }
+
+  async execute(context: CommandContext): Promise<void> {
+    await context.defer(true);
+    const targetUser = context.interaction.options.getUser("user", true).id;
+    const membershipState = context.get(TeamOwnerGuard);
+
+    const result = await this.membershipRequest.accept(targetUser, membershipState.teamId);
+    switch (result.status) {
+      case "not_found":
+        await context.editReply("The user has not requested to join your team.");
+        return;
+      case "accepted":
+        await context.editReply("User has been accepted into the team.");
+        return;
+      case "expired":
+        await context.editReply("The user's request to join your team has expired.");
+        return;
+      case "already_member":
+        await context.editReply("This user is already a member of another team.");
+    }
+  }
+}
+
+@injectable()
+export class JoinRequestDenySubcommand extends Subcommand {
+  readonly data = new SlashCommandSubcommandBuilder()
+    .setName("deny")
+    .setDescription("Deny a join request")
+    .addUserOption((option) =>
+      option.setName("user").setDescription("The user to deny").setRequired(true),
+    );
+  override readonly guards;
+
+  constructor(
+    private readonly membershipRequest: MembershipRequestService,
+    teamOwnerGuard: TeamOwnerGuard,
+  ) {
+    super();
+    this.guards = [teamOwnerGuard];
+  }
+
+  async execute(context: CommandContext): Promise<void> {
+    await context.defer(true);
+    const targetUser = context.interaction.options.getUser("user", true).id;
+    const membershipState = context.get(TeamOwnerGuard);
+
+    const result = await this.membershipRequest.deny(targetUser, membershipState.teamId);
+    switch (result.status) {
+      case "not_found":
+        await context.editReply("The user has not requested to join your team.");
+        return;
+      case "denied":
+        await context.editReply("User has been denied into the team.");
+        return;
+      case "expired":
+        await context.editReply("The user's request to join your team has expired.");
+        return;
+    }
+  }
+}
+
+@injectable()
+export class JoinRequestSubcommandGroup extends SubcommandGroup {
+  readonly data = new SlashCommandSubcommandGroupBuilder()
+    .setName("request")
+    .setDescription("request");
+
+  constructor(
+    requestDenyCommand: JoinRequestDenySubcommand,
+    requestAcceptCommand: JoinRequestAcceptSubcommand,
+  ) {
+    super();
+    this.addSubcommand(requestDenyCommand);
+    this.addSubcommand(requestAcceptCommand);
+  }
+
+  async execute(): Promise<void> {}
+}
