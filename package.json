@@ -10,7 +10,8 @@
     "typecheck": "bun check",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "prepare": "husky"
+    "prepare": "husky",
+    "clear_commands": "bun run scripts/clear_commands.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",
