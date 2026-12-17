@@ -6,6 +6,8 @@ import { CreateTeamSubcommand } from "./CreateTeamSubcommand";
 import { TeamKickSubcommand } from "./TeamKickSubcommand";
 import { JoinRequestSubcommandGroup } from "./JoinRequestSubcommandGroup";
 import { TeamLeaveSubcommand } from "./TeamLeaveSubcommand";
+import { TeamTransferOwnerSubcommand } from "./TeamTransferOwnerSubcommand";
+import { ChannelSubcommandGroup } from "./ChannelSubcommandGroup";
 
 @injectable()
 export class TeamCommand extends Command {
@@ -17,6 +19,8 @@ export class TeamCommand extends Command {
     joinRequestCommands: JoinRequestSubcommandGroup,
     teamKickCommand: TeamKickSubcommand,
     teamLeaveCommand: TeamLeaveSubcommand,
+    teamTransferOwnerCommand: TeamTransferOwnerSubcommand,
+    channelSubcommandGroup: ChannelSubcommandGroup,
   ) {
     super();
     this.addSubcommand(joinTeamCommand);
@@ -24,6 +28,8 @@ export class TeamCommand extends Command {
     this.addSubcommandGroup(joinRequestCommands);
     this.addSubcommand(teamKickCommand);
     this.addSubcommand(teamLeaveCommand);
+    this.addSubcommand(teamTransferOwnerCommand);
+    this.addSubcommandGroup(channelSubcommandGroup);
   }
 
   async execute(): Promise<void> {}

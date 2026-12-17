@@ -1,0 +1,62 @@
+import { DiscordAPIError, type Guild, type Role } from "discord.js";
+import { container, injectable } from "tsyringe";
+import { SettingsService } from "../../../infrastructure/settings/SettingsService";
+import { ParticipationService } from "./ParticipationService";
+import { CommandError } from "../../../core/errors/CommandError";
+
+type RoleTypes = "participant" | "staff";
+
+@injectable()
+export class RoleService {
+  constructor(private readonly settings: SettingsService) {}
+
+  private async getRole(guild: Guild, type: RoleTypes): Promise<Role | null> {
+    const setting = type === "participant" ? "participantRole" : "staffRole";
+    const roleId = await this.settings.get(setting)?.get(guild.id);
+
+    return roleId ? guild.roles.fetch(roleId) : null;
+  }
+
+  private async assignRole(guild: Guild, userId: string, role: Role) {
+    const member = await guild.members.fetch(userId).catch(() => null);
+
+    if (!member || member.roles.cache.has(role.id)) return;
+
+    try {
+      await member.roles.add(role);
+    } catch (error) {
+      if (error instanceof DiscordAPIError && error.code === 50013) {
+        throw new CommandError(
+          "I don't have Manage Roles permission to assign the role.",
+          "MISSING_PERMISSIONS",
+        );
+      }
+      throw error;
+    }
+  }
+
+  async syncRoles(guild: Guild, type: RoleTypes) {
+    const role = await this.getRole(guild, type);
+    if (!role) return;
+
+    switch (type) {
+      case "participant": {
+        const participationService = container.resolve(ParticipationService);
+        const participants = await participationService.fetchAllParticipants();
+
+        await Promise.all(participants.map(({ userId }) => this.assignRole(guild, userId, role)));
+        break;
+      }
+
+      case "staff":
+        break;
+    }
+  }
+
+  async giveRole(guild: Guild, userId: string, type: RoleTypes) {
+    const role = await this.getRole(guild, type);
+    if (!role) return;
+
+    await this.assignRole(guild, userId, role);
+  }
+}

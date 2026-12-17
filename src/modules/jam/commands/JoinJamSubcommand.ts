@@ -1,4 +1,4 @@
-import { SlashCommandSubcommandBuilder } from "discord.js";
+import { Guild, SlashCommandSubcommandBuilder } from "discord.js";
 import type { CommandContext } from "../../../core/commands/CommandContext";
 import { injectable } from "tsyringe";
 import { ParticipationService } from "../services/ParticipationService";
@@ -7,7 +7,9 @@ import { CommandError } from "../../../core/errors/CommandError";
 
 @injectable()
 export class JoinJamSubcommand extends Subcommand {
-  readonly data = new SlashCommandSubcommandBuilder().setName("join").setDescription("Join a game jam");
+  readonly data = new SlashCommandSubcommandBuilder()
+    .setName("join")
+    .setDescription("Join a game jam");
 
   constructor(private readonly participation: ParticipationService) {
     super();
@@ -17,7 +19,7 @@ export class JoinJamSubcommand extends Subcommand {
     await context.defer(true);
     const user = context.interaction.user;
     switch (
-      await this.participation.createParticipant(user.id, {
+      await this.participation.createParticipant(context.guild, user.id, {
         name: user.username,
         join_date: context.interaction.createdAt,
       })

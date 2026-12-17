@@ -1,9 +1,10 @@
-import type { User } from "discord.js";
-import { injectable } from "tsyringe";
+import type { Guild, User } from "discord.js";
+import { container, injectable } from "tsyringe";
 import { DatabaseService } from "../../../infrastructure/database/DatabaseService";
 import { jamTeamMembers, jamTeams } from "../../../infrastructure/database/schema";
 import { CommandError } from "../../../core/errors/CommandError";
 import { and, eq } from "drizzle-orm";
+import { TeamChannelService } from "./TeamChannelService";
 
 export type TeamMembershipState = {
   userId: string;
@@ -49,6 +50,7 @@ export class TeamService {
   }
 
   async addTeamMember(
+    guild: Guild,
     userId: string,
     teamId: string,
     owner: boolean = false,
@@ -69,6 +71,9 @@ export class TeamService {
       })
       .get();
 
+    if (result) {
+      container.resolve(TeamChannelService).syncUserPermissions(guild, userId);
+    }
     return result ? "success" : "already_member";
   }
 
@@ -145,5 +150,21 @@ export class TeamService {
         .set({ isOwner: true })
         .where(and(eq(jamTeamMembers.teamId, teamId), eq(jamTeamMembers.userId, id)));
     });
+  }
+
+  async getMembers(teamId: string): Promise<TeamMembershipState[]> {
+    const db = this.db.db;
+
+    const results = await db
+      .select()
+      .from(jamTeamMembers)
+      .where(eq(jamTeamMembers.teamId, teamId))
+      .$withCache();
+
+    return results.map((row) => ({
+      userId: row.userId,
+      teamId: row.teamId,
+      isOwner: row.isOwner,
+    }));
   }
 }

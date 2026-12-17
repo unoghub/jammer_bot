@@ -5,6 +5,7 @@ import { CommandError } from "../../../core/errors/CommandError";
 import { and, DrizzleQueryError, eq, lt, sql } from "drizzle-orm";
 import { LibsqlError } from "@libsql/client";
 import { TeamService } from "./TeamService";
+import type { Guild } from "discord.js";
 
 @injectable()
 export class MembershipRequestService {
@@ -133,12 +134,13 @@ export class MembershipRequestService {
   }
 
   async accept(
+    guild: Guild,
     userId: string,
     teamId: string,
   ): Promise<{ status: "not_found" | "expired" | "accepted" | "already_member" }> {
     const result = await this.handleRequest(userId, teamId, "accept");
     if (result.status === "accepted") {
-      const r = await this.team.addTeamMember(userId, teamId);
+      const r = await this.team.addTeamMember(guild, userId, teamId);
       if (r === "already_member") {
         return { status: "already_member" };
       }

@@ -29,7 +29,11 @@ export class JoinRequestAcceptSubcommand extends Subcommand {
     const targetUser = context.interaction.options.getUser("user", true).id;
     const membershipState = context.get(TeamOwnerGuard);
 
-    const result = await this.membershipRequest.accept(targetUser, membershipState.teamId);
+    const result = await this.membershipRequest.accept(
+      context.guild,
+      targetUser,
+      membershipState.teamId,
+    );
     switch (result.status) {
       case "not_found":
         await context.editReply("The user has not requested to join your team.");

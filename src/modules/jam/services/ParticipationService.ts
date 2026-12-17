@@ -1,7 +1,9 @@
-import { injectable } from "tsyringe";
+import { singleton } from "tsyringe";
 import { DatabaseService } from "../../../infrastructure/database/DatabaseService";
 import { jamParticipants } from "../../../infrastructure/database/schema";
 import { eq } from "drizzle-orm";
+import type { Guild } from "discord.js";
+import { RoleService } from "./RoleService";
 
 export type ParticipantData = {
   userId: string;
@@ -10,10 +12,14 @@ export type ParticipantData = {
   joinedAt: Date | null;
 };
 
-@injectable()
+@singleton()
 export class ParticipationService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly role: RoleService,
+  ) {}
   async createParticipant(
+    guild: Guild,
     userId: string,
     data?: { name?: string; join_date?: Date; bio?: string },
   ): Promise<"success" | "already_registered"> {
@@ -30,6 +36,10 @@ export class ParticipationService {
       .onConflictDoNothing()
       .returning({ id: jamParticipants.userId })
       .get();
+
+    if (participant) {
+      this.role.giveRole(guild, userId, "participant");
+    }
 
     return participant ? "success" : "already_registered";
   }
@@ -54,5 +64,11 @@ export class ParticipationService {
       .get();
 
     return result ?? null;
+  }
+
+  async fetchAllParticipants(): Promise<ParticipantData[]> {
+    const result = await this.db.db.select().from(jamParticipants).all();
+
+    return result;
   }
 }
