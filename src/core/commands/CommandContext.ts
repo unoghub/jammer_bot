@@ -1,5 +1,6 @@
 import type {
   ChatInputCommandInteraction,
+  Guild,
   InteractionEditReplyOptions,
   InteractionReplyOptions,
   MessagePayload,
@@ -19,7 +20,10 @@ export class CommandContext {
   get user() {
     return this.interaction.user;
   }
-  get guild() {
+  get guild(): Guild {
+    if (!this.interaction.guild) {
+      throw new Error("CommandContext: Interaction is not in a guild");
+    }
     return this.interaction.guild;
   }
   get member() {
