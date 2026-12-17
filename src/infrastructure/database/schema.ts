@@ -12,7 +12,7 @@ export const guildSettings = sqliteTable("guild_settings", {
 export const jamSettings = sqliteTable("jam_settings", {
   guild: text("guild_id").primaryKey(),
   participantRole: text("participant_role"),
-  maintainerRole: text("maintainer_role"),
+  staffRole: text("staff_role"),
   teamCategory: text("team_category"),
 });
 
@@ -78,3 +78,9 @@ export const jamTeamMemberRequests = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.teamId, table.userId] })],
 );
+
+export const jamBlacklist = sqliteTable("jam_blacklist", {
+  userId: text("user_id").primaryKey(),
+  reason: text("reason"),
+  createdAt: integer("created_at", { mode: "timestamp" }),
+});

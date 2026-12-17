@@ -6,6 +6,6 @@ export type SettingType = "role" | "channel.category";
 
 export const settingTypes = {
   participantRole: "role",
-  maintainerRole: "role",
+  staffRole: "role",
   teamCategory: "channel.category",
 } as const satisfies Record<JamSettingKey, SettingType>;
