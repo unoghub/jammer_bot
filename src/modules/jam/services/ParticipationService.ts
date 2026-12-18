@@ -2,46 +2,29 @@ import { singleton } from "tsyringe";
 import { DatabaseService } from "../../../infrastructure/database/DatabaseService";
 import { jamParticipants } from "../../../infrastructure/database/schema";
 import { eq } from "drizzle-orm";
-import type { Guild } from "discord.js";
-import { RoleService } from "./RoleService";
+import type { GuildMember } from "discord.js";
 
-export type ParticipantData = {
-  userId: string;
-  name: string;
-  bio: string | null;
-  joinedAt: Date | null;
-};
+export type ParticipantData = typeof jamParticipants.$inferSelect;
 
 @singleton()
 export class ParticipationService {
-  constructor(
-    private readonly db: DatabaseService,
-    private readonly role: RoleService,
-  ) {}
-  async createParticipant(
-    guild: Guild,
-    userId: string,
-    data?: { name?: string; join_date?: Date; bio?: string },
-  ): Promise<"success" | "already_registered"> {
+  constructor(private readonly db: DatabaseService) {}
+  async new(member: GuildMember, data: { bio?: string }): Promise<ParticipantData | null> {
     const db = this.db.db;
 
     const participant = await db
       .insert(jamParticipants)
       .values({
-        userId: userId,
-        name: data?.name ?? `user_${userId}`,
-        joinedAt: data?.join_date ?? new Date(),
+        userId: member.id,
+        name: member.user.username ?? `user_${member.id}`,
+        joinedAt: new Date(),
         bio: data?.bio ?? null,
       })
       .onConflictDoNothing()
-      .returning({ id: jamParticipants.userId })
+      .returning()
       .get();
 
-    if (participant) {
-      this.role.giveRole(guild, userId, "participant");
-    }
-
-    return participant ? "success" : "already_registered";
+    return participant;
   }
 
   async removeParticipant(userId: string): Promise<"success" | "not_registered"> {

@@ -1,9 +1,10 @@
-import { Guild, SlashCommandSubcommandBuilder } from "discord.js";
+import { Guild, GuildMember, SlashCommandSubcommandBuilder } from "discord.js";
 import type { CommandContext } from "../../../core/commands/CommandContext";
 import { injectable } from "tsyringe";
 import { ParticipationService } from "../services/ParticipationService";
 import { Subcommand } from "../../../core/commands/Subcommand";
 import { CommandError } from "../../../core/errors/CommandError";
+import type { JamModule } from "../JamModule";
 
 @injectable()
 export class JoinJamSubcommand extends Subcommand {
@@ -11,31 +12,16 @@ export class JoinJamSubcommand extends Subcommand {
     .setName("join")
     .setDescription("Join a game jam");
 
-  constructor(private readonly participation: ParticipationService) {
+  constructor(private readonly jam: JamModule) {
     super();
   }
 
   async execute(context: CommandContext): Promise<void> {
     await context.defer(true);
-    const user = context.interaction.user;
-    switch (
-      await this.participation.createParticipant(context.guild, user.id, {
-        name: user.username,
-        join_date: context.interaction.createdAt,
-      })
-    ) {
-      case "success":
-        await context.editReply({
-          content: "You have successfully joined the jam!",
-        });
-        return;
-      case "already_registered":
-        await context.editReply({
-          content: "You are already registered for the jam!",
-        });
-        return;
-      default:
-        throw new CommandError("Unexpected result from createParticipant");
+    if (!context.member || !(context.member instanceof GuildMember)) {
+      throw new CommandError("This command can only be used in a server", "NOT_IN_GUILD");
     }
+    await this.jam.addParticipant(context.member);
+    await context.editReply({ content: "You have successfully joined the jam!" });
   }
 }

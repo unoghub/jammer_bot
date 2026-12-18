@@ -1,4 +1,4 @@
-import { DiscordAPIError, type Guild, type Role } from "discord.js";
+import { DiscordAPIError, GuildMember, type Guild, type Role } from "discord.js";
 import { container, injectable } from "tsyringe";
 import { SettingsService } from "../../../infrastructure/settings/SettingsService";
 import { ParticipationService } from "./ParticipationService";
@@ -17,10 +17,8 @@ export class RoleService {
     return roleId ? guild.roles.fetch(roleId) : null;
   }
 
-  private async assignRole(guild: Guild, userId: string, role: Role) {
-    const member = await guild.members.fetch(userId).catch(() => null);
-
-    if (!member || member.roles.cache.has(role.id)) return;
+  private async assignRole(member: GuildMember, role: Role) {
+    if (member.roles.cache.has(role.id)) return;
 
     try {
       await member.roles.add(role);
@@ -44,7 +42,14 @@ export class RoleService {
         const participationService = container.resolve(ParticipationService);
         const participants = await participationService.fetchAllParticipants();
 
-        await Promise.all(participants.map(({ userId }) => this.assignRole(guild, userId, role)));
+        await Promise.all(
+          participants.map(async (participant) => {
+            const member = await guild.members.fetch(participant.userId).catch(() => null);
+            if (!member) return;
+
+            await this.assignRole(member, role);
+          }),
+        );
         break;
       }
 
@@ -53,10 +58,10 @@ export class RoleService {
     }
   }
 
-  async giveRole(guild: Guild, userId: string, type: RoleTypes) {
-    const role = await this.getRole(guild, type);
+  async giveRole(member: GuildMember, type: RoleTypes) {
+    const role = await this.getRole(member.guild, type);
     if (!role) return;
 
-    await this.assignRole(guild, userId, role);
+    await this.assignRole(member, role);
   }
 }
