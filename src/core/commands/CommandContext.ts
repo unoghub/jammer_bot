@@ -1,9 +1,14 @@
-import type {
-  ChatInputCommandInteraction,
-  Guild,
-  InteractionEditReplyOptions,
-  InteractionReplyOptions,
-  MessagePayload,
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonInteraction,
+  ButtonStyle,
+  ComponentType,
+  type ChatInputCommandInteraction,
+  type Guild,
+  type InteractionEditReplyOptions,
+  type InteractionReplyOptions,
+  type MessagePayload,
 } from "discord.js";
 import type { AnyGuard, GuardClass, GuardData } from "../guards/Guard";
 
@@ -63,5 +68,46 @@ export class CommandContext {
       throw new Error(`No data for ${guard.name}. Is it even in this command's guards?`);
     }
     return this.guardData.get(guard) as GuardData<G>;
+  }
+
+  async confirmPrompt(content: string): Promise<"yes" | "no" | "timeout"> {
+    if (!this.interaction.deferred) {
+      await this.defer(true);
+    }
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder().setCustomId("confirm:yes").setLabel("Yes").setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId("confirm:no").setLabel("No").setStyle(ButtonStyle.Secondary),
+    );
+
+    await this.interaction.editReply({
+      content,
+      components: [row],
+    });
+
+    const message = await this.interaction.fetchReply();
+
+    let click: ButtonInteraction;
+    try {
+      click = await message.awaitMessageComponent<ComponentType.Button>({
+        time: 30_000,
+        filter: (button) =>
+          button.user.id === this.user.id &&
+          ["confirm:yes", "confirm:no"].includes(button.customId),
+      });
+    } catch {
+      await this.interaction.editReply({
+        content: "Confirmation timed out.",
+        components: [],
+      });
+      return "timeout";
+    }
+
+    await this.interaction.editReply({
+      components: [],
+    });
+
+    const result = click.customId === "confirm:yes" ? "yes" : "no";
+
+    return result;
   }
 }
