@@ -1,8 +1,7 @@
-import type { Guild, GuildMember, User } from "discord.js";
+import type { GuildMember } from "discord.js";
 import { injectable } from "tsyringe";
 import { ParticipationService, type ParticipantData } from "./services/ParticipationService";
-import type { RoleService } from "./services/RoleService";
-import { CommandError } from "../../core/errors/CommandError";
+import { RoleService } from "./services/RoleService";
 
 @injectable()
 export class JamModule {
@@ -11,15 +10,24 @@ export class JamModule {
     private readonly role: RoleService,
   ) {}
 
-  async addParticipant(member: GuildMember): Promise<ParticipantData> {
+  async addParticipant(member: GuildMember): Promise<ParticipantData | "ALREADY_REGISTERED"> {
     const participant = await this.participation.new(member, {});
 
     if (participant) {
       this.role.giveRole(member, "participant");
+      return participant;
     } else {
-      throw new CommandError("You are already registered for the jam!", "ALREADY_REGISTERED");
+      return "ALREADY_REGISTERED";
     }
+  }
 
-    return participant;
+  async removeParticipant(member: GuildMember): Promise<ParticipantData | "NOT_REGISTERED"> {
+    const participant = await this.participation.destroy(member);
+
+    if (participant) {
+      return participant;
+    } else {
+      return "NOT_REGISTERED";
+    }
   }
 }
