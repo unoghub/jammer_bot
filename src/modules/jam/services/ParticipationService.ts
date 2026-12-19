@@ -9,7 +9,7 @@ export type ParticipantData = typeof jamParticipants.$inferSelect;
 @singleton()
 export class ParticipationService {
   constructor(private readonly db: DatabaseService) {}
-  async new(member: GuildMember, data: { bio?: string }): Promise<ParticipantData | null> {
+  async register(member: GuildMember, data: { bio?: string }): Promise<ParticipantData | null> {
     const db = this.db.db;
 
     const participant = await db
@@ -27,7 +27,7 @@ export class ParticipationService {
     return participant;
   }
 
-  async destroy(member: GuildMember): Promise<ParticipantData | null> {
+  async unregister(member: GuildMember): Promise<ParticipantData | null> {
     const db = this.db.db;
 
     const deleted = await db
@@ -39,7 +39,7 @@ export class ParticipationService {
     return deleted ?? null;
   }
 
-  async get(member: GuildMember): Promise<ParticipantData | null> {
+  async findParticipant(member: GuildMember): Promise<ParticipantData | null> {
     const result = await this.db.db
       .select()
       .from(jamParticipants)
@@ -49,7 +49,7 @@ export class ParticipationService {
     return result ?? null;
   }
 
-  async fetchAllParticipants(): Promise<ParticipantData[]> {
+  async listParticipants(): Promise<ParticipantData[]> {
     const result = await this.db.db.select().from(jamParticipants).all();
 
     return result;

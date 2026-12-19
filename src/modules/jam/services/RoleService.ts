@@ -40,7 +40,7 @@ export class RoleService {
     switch (type) {
       case "participant": {
         const participationService = container.resolve(ParticipationService);
-        const participants = await participationService.fetchAllParticipants();
+        const participants = await participationService.listParticipants();
 
         await Promise.all(
           participants.map(async (participant) => {

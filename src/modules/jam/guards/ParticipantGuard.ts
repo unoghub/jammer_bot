@@ -12,7 +12,7 @@ export class ParticipantGuard implements Guard<ParticipantData> {
     if (!context.member || !(context.member instanceof GuildMember)) {
       return { allowed: false, message: "NOT_IN_GUILD" };
     }
-    const participantData = await this.participation.get(context.member);
+    const participantData = await this.participation.findParticipant(context.member);
     if (participantData) {
       return {
         allowed: true,

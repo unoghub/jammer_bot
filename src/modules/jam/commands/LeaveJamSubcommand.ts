@@ -25,7 +25,7 @@ export class LeaveJamSubcommand extends Subcommand {
       throw new CommandError("This command can only be used in a server", "NOT_IN_GUILD");
     }
 
-    if (!(await this.participant.get(context.member))) {
+    if (!(await this.participant.findParticipant(context.member))) {
       await context.editReply("You are not registered for the jam!");
       return;
     }

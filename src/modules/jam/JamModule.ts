@@ -11,7 +11,7 @@ export class JamModule {
   ) {}
 
   async addParticipant(member: GuildMember): Promise<ParticipantData | "ALREADY_REGISTERED"> {
-    const participant = await this.participation.new(member, {});
+    const participant = await this.participation.register(member, {});
 
     if (participant) {
       this.role.giveRole(member, "participant");
@@ -22,7 +22,7 @@ export class JamModule {
   }
 
   async removeParticipant(member: GuildMember): Promise<ParticipantData | "NOT_REGISTERED"> {
-    const participant = await this.participation.destroy(member);
+    const participant = await this.participation.unregister(member);
 
     if (participant) {
       return participant;
