@@ -27,23 +27,23 @@ export class ParticipationService {
     return participant;
   }
 
-  async removeParticipant(userId: string): Promise<"success" | "not_registered"> {
+  async destroy(member: GuildMember): Promise<ParticipantData | null> {
     const db = this.db.db;
 
     const deleted = await db
       .delete(jamParticipants)
-      .where(eq(jamParticipants.userId, userId))
-      .returning({ id: jamParticipants.userId })
+      .where(eq(jamParticipants.userId, member.id))
+      .returning()
       .get();
 
-    return deleted ? "success" : "not_registered";
+    return deleted ?? null;
   }
 
-  async fetchParticipant(userId: string): Promise<ParticipantData | null> {
+  async get(member: GuildMember): Promise<ParticipantData | null> {
     const result = await this.db.db
       .select()
       .from(jamParticipants)
-      .where(eq(jamParticipants.userId, userId))
+      .where(eq(jamParticipants.userId, member.id))
       .get();
 
     return result ?? null;
