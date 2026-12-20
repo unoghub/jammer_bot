@@ -25,6 +25,7 @@ export class JamModule {
     const participant = await this.participation.unregister(member);
 
     if (participant) {
+      this.role.removeRole(member, "participant");
       return participant;
     } else {
       return "NOT_REGISTERED";

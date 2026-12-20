@@ -3,6 +3,7 @@ import { container, injectable } from "tsyringe";
 import { SettingsService } from "../../../infrastructure/settings/SettingsService";
 import { ParticipationService } from "./ParticipationService";
 import { CommandError } from "../../../core/errors/CommandError";
+import { AppEventBus } from "../../../core/events/AppEventBus";
 
 type RoleTypes = "participant" | "staff";
 
@@ -12,7 +13,7 @@ export class RoleService {
 
   private async getRole(guild: Guild, type: RoleTypes): Promise<Role | null> {
     const setting = type === "participant" ? "participantRole" : "staffRole";
-    const roleId = await this.settings.get(setting)?.get(guild.id);
+    const roleId = await this.settings.get(setting).get(guild);
 
     return roleId ? guild.roles.fetch(roleId) : null;
   }
@@ -63,5 +64,24 @@ export class RoleService {
     if (!role) return;
 
     await this.assignRole(member, role);
+  }
+
+  async removeRole(member: GuildMember, type: RoleTypes) {
+    const role = await this.getRole(member.guild, type);
+    if (!role) return;
+
+    if (!member.roles.cache.has(role.id)) return;
+
+    try {
+      await member.roles.remove(role);
+    } catch (error) {
+      if (error instanceof DiscordAPIError && error.code === 50013) {
+        throw new CommandError(
+          "I don't have Manage Roles permission to remove the role.",
+          "MISSING_PERMISSIONS",
+        );
+      }
+      throw error;
+    }
   }
 }
