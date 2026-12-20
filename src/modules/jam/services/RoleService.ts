@@ -9,7 +9,29 @@ type RoleTypes = "participant" | "staff";
 
 @injectable()
 export class RoleService {
-  constructor(private readonly settings: SettingsService) {}
+  constructor(
+    private readonly settings: SettingsService,
+    appEventBus: AppEventBus,
+  ) {
+    const participantRoleSetting = this.settings.get("participantRole");
+    const staffRoleSetting = this.settings.get("staffRole");
+    appEventBus.on("roleDeleted", async (role) => {
+      if (role.id === (await participantRoleSetting.get(role.guild))) {
+        participantRoleSetting.set(role.guild, null);
+      } else if (role.id === (await staffRoleSetting.get(role.guild))) {
+        staffRoleSetting.set(role.guild, null);
+      }
+    });
+
+    participantRoleSetting.onChange(async (event) => {
+      if (!event.newValue) return;
+      await this.syncRoles(event.guild, "participant");
+    });
+    staffRoleSetting.onChange(async (event) => {
+      if (!event.newValue) return;
+      await this.syncRoles(event.guild, "staff");
+    });
+  }
 
   private async getRole(guild: Guild, type: RoleTypes): Promise<Role | null> {
     const setting = type === "participant" ? "participantRole" : "staffRole";
