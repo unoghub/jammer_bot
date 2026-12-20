@@ -4,19 +4,20 @@ import { BotSetting } from "./BotSetting";
 import { DatabaseService } from "../database/DatabaseService";
 import { getTableColumns } from "drizzle-orm";
 import { jamSettings } from "../database/schema";
+import { DiscordClient } from "../discord/DiscordClient";
 
 @singleton()
 export class SettingsService {
   public readonly settings = new Map<JamSettingKey, BotSetting>();
 
-  constructor(private readonly db: DatabaseService) {
+  constructor(db: DatabaseService, client: DiscordClient) {
     const columns = Object.keys(getTableColumns(jamSettings)) as Array<
       keyof typeof jamSettings.$inferSelect
     >;
 
     for (const key of columns) {
       if (key === "guild") continue;
-      this.settings.set(key, new BotSetting(key, this.db));
+      this.settings.set(key, new BotSetting(key, client.client.guilds, db));
     }
   }
 

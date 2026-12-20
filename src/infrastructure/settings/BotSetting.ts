@@ -4,7 +4,7 @@ import { settingTypes, type JamSettingKey } from "./types";
 import type { DatabaseService } from "../database/DatabaseService";
 import { eq } from "drizzle-orm";
 import type { SettingType } from "./types";
-import type { Guild } from "discord.js";
+import type { Guild, GuildManager } from "discord.js";
 
 export interface SettingChangeEvent {
   guild: Guild;
@@ -15,6 +15,7 @@ export interface SettingChangeEvent {
 export class BotSetting extends EventEmitter {
   constructor(
     public readonly key: JamSettingKey,
+    private readonly client: GuildManager,
     private readonly db: DatabaseService,
   ) {
     super();
@@ -36,6 +37,25 @@ export class BotSetting extends EventEmitter {
     }
 
     return row?.value ?? null;
+  }
+
+  async getAll(): Promise<{ guild: Guild; value: string | null }[]> {
+    const db = this.db.db;
+    const rows = await db
+      .select({ guildId: jamSettings.guild, value: jamSettings[this.key] })
+      .from(jamSettings)
+      .$withCache();
+
+    const guilds = await Promise.all(
+      rows.map(async (row) => {
+        const guild = await this.client.client.guilds.fetch(row.guildId).catch(() => null);
+        return guild ? { guild, value: row.value } : null;
+      }),
+    );
+
+    return guilds.filter(
+      (guild): guild is { guild: Guild; value: string | null } => guild !== null,
+    );
   }
 
   async set(guild: Guild, newValue: string | null): Promise<void> {
