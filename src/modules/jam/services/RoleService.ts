@@ -1,36 +1,54 @@
 import { DiscordAPIError, GuildMember, type Guild, type Role } from "discord.js";
-import { container, injectable } from "tsyringe";
+import { container, singleton } from "tsyringe";
 import { SettingsService } from "../../../infrastructure/settings/SettingsService";
 import { ParticipationService } from "./ParticipationService";
 import { CommandError } from "../../../core/errors/CommandError";
 import { AppEventBus } from "../../../core/events/AppEventBus";
+import { BotSetting } from "../../../infrastructure/settings/BotSetting";
 
 type RoleTypes = "participant" | "staff";
 
-@injectable()
+@singleton()
 export class RoleService {
   constructor(
     private readonly settings: SettingsService,
-    appEventBus: AppEventBus,
+    private readonly appEventBus: AppEventBus,
   ) {
-    const participantRoleSetting = this.settings.get("participantRole");
-    const staffRoleSetting = this.settings.get("staffRole");
-    appEventBus.on("roleDeleted", async (role) => {
-      if (role.id === (await participantRoleSetting.get(role.guild))) {
-        participantRoleSetting.set(role.guild, null);
-      } else if (role.id === (await staffRoleSetting.get(role.guild))) {
-        staffRoleSetting.set(role.guild, null);
+    appEventBus.once("botReady", () => {
+      const participantRoleSetting = this.settings.get("participantRole");
+      const staffRoleSetting = this.settings.get("staffRole");
+
+      Promise.all([
+        this.initializeRoleSetting(participantRoleSetting, "participant"),
+        this.initializeRoleSetting(staffRoleSetting, "staff"),
+      ]).catch((error) => {
+        console.error("Error initializing role settings:", error);
+      });
+    });
+  }
+
+  private async initializeRoleSetting(setting: BotSetting, type: RoleTypes) {
+    setting.onChange(async (event) => {
+      if (!event.newValue) return;
+      await this.syncRoles(event.guild, type);
+    });
+
+    this.appEventBus.on("roleDeleted", async (role) => {
+      if (role.id === (await setting.get(role.guild))) {
+        await setting.set(role.guild, null);
       }
     });
 
-    participantRoleSetting.onChange(async (event) => {
-      if (!event.newValue) return;
-      await this.syncRoles(event.guild, "participant");
-    });
-    staffRoleSetting.onChange(async (event) => {
-      if (!event.newValue) return;
-      await this.syncRoles(event.guild, "staff");
-    });
+    const allSettings = await setting.getAll();
+
+    for (const { guild, value } of allSettings) {
+      if (!value) continue;
+
+      const role = await guild.roles.fetch(value).catch(() => null);
+
+      if (role) await this.syncRoles(guild, type);
+      else await setting.set(guild, null);
+    }
   }
 
   private async getRole(guild: Guild, type: RoleTypes): Promise<Role | null> {
