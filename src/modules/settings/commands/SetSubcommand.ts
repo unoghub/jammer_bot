@@ -15,8 +15,8 @@ export class SetSubcommand extends Subcommand {
 
   async execute(context: CommandContext): Promise<void> {
     await context.defer(true);
-    const guildId = context.guild?.id;
-    if (!guildId) {
+    const guild = context.guild;
+    if (!guild) {
       throw new CommandError("Command not used in server", "NO_SERVER");
     }
     const subcommandGroup = context.subcommandGroup;
@@ -31,10 +31,10 @@ export class SetSubcommand extends Subcommand {
     const value = context.options.get("value", true);
     switch (value.type) {
       case ApplicationCommandOptionType.Role:
-        setting.set(guildId, context.options.getRole("value", true).id);
+        setting.set(guild, context.options.getRole("value", true).id);
         break;
       case ApplicationCommandOptionType.Channel:
-        setting.set(guildId, context.options.getChannel("value", true).id);
+        setting.set(guild, context.options.getChannel("value", true).id);
         break;
     }
 

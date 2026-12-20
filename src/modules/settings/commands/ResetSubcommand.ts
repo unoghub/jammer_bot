@@ -17,8 +17,8 @@ export class ResetSubcommand extends Subcommand {
 
   async execute(context: CommandContext): Promise<void> {
     await context.defer(true);
-    const guildId = context.guild?.id;
-    if (!guildId) {
+    const guild = context.guild;
+    if (!guild) {
       throw new CommandError("Command not used in server", "NO_SERVER");
     }
     const subcommandGroup = context.subcommandGroup;
@@ -30,7 +30,7 @@ export class ResetSubcommand extends Subcommand {
       throw new CommandError("Setting not found", "SETTING_NOT_FOUND");
     }
 
-    setting.set(guildId, null);
+    setting.set(guild, null);
 
     await context.editReply("Setting updated successfully");
   }

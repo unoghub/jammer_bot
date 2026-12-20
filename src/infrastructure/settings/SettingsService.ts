@@ -20,7 +20,11 @@ export class SettingsService {
     }
   }
 
-  get(key: JamSettingKey): BotSetting | null {
-    return this.settings.get(key) ?? null;
+  get(key: JamSettingKey): BotSetting {
+    const setting = this.settings.get(key);
+    if (!setting) {
+      throw new Error(`Setting ${key} does not exist`);
+    }
+    return setting;
   }
 }
