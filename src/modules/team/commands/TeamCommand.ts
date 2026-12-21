@@ -1,10 +1,9 @@
 import { injectable } from "tsyringe";
 import { Command } from "../../../core/commands/Command";
 import { SlashCommandBuilder } from "discord.js";
-import { JoinTeamSubcommand } from "./JoinTeamSubcommand";
 import { CreateTeamSubcommand } from "./CreateTeamSubcommand";
 import { TeamKickSubcommand } from "./TeamKickSubcommand";
-import { JoinRequestSubcommandGroup } from "./JoinRequestSubcommandGroup";
+import { JoinSubcommandGroup } from "./JoinRequestSubcommandGroup";
 import { TeamLeaveSubcommand } from "./TeamLeaveSubcommand";
 import { TeamTransferOwnerSubcommand } from "./TeamTransferOwnerSubcommand";
 import { ChannelSubcommandGroup } from "./ChannelSubcommandGroup";
@@ -15,15 +14,13 @@ export class TeamCommand extends Command {
 
   constructor(
     createTeamCommand: CreateTeamSubcommand,
-    joinTeamCommand: JoinTeamSubcommand,
-    joinRequestCommands: JoinRequestSubcommandGroup,
+    joinRequestCommands: JoinSubcommandGroup,
     teamKickCommand: TeamKickSubcommand,
     teamLeaveCommand: TeamLeaveSubcommand,
     teamTransferOwnerCommand: TeamTransferOwnerSubcommand,
     channelSubcommandGroup: ChannelSubcommandGroup,
   ) {
     super();
-    this.addSubcommand(joinTeamCommand);
     this.addSubcommand(createTeamCommand);
     this.addSubcommandGroup(joinRequestCommands);
     this.addSubcommand(teamKickCommand);
