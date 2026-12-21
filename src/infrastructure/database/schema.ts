@@ -75,6 +75,7 @@ export const jamTeamMemberRequests = sqliteTable(
     type: text("type", { enum: ["request", "invite"] }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp" }),
     expiresAt: integer("expires_at", { mode: "timestamp" }),
+    messageId: text("message_id"),
   },
   (table) => [primaryKey({ columns: [table.teamId, table.userId] })],
 );

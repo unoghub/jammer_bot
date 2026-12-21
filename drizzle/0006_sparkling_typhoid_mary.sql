@@ -1,0 +1,1 @@
+ALTER TABLE `jam_team_member_requests` ADD `message_id` text;
