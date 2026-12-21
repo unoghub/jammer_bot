@@ -9,7 +9,17 @@ export class SyncRolesCommand extends Command {
   readonly data = new SlashCommandBuilder()
     .setName("sync_roles")
     .setDescription("Syncs roles for participants and staff")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageEvents);
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageEvents)
+    .addStringOption((option) =>
+      option
+        .setName("role")
+        .setDescription("The role to sync")
+        .setRequired(false)
+        .addChoices(
+          { name: "Staff", value: "staff" },
+          { name: "Participant", value: "participant" },
+        ),
+    );
 
   override readonly cooldown;
   constructor(private readonly role: RoleService) {
@@ -20,9 +30,21 @@ export class SyncRolesCommand extends Command {
   async execute(context: CommandContext): Promise<void> {
     await context.defer(true);
 
-    await this.role.syncRoles(context.guild, "participant");
-    await this.role.syncRoles(context.guild, "staff");
-
-    await context.editReply("Roles synced successfully.");
+    switch (context.options.getString("role")) {
+      case "staff":
+        await this.role.syncRoles(context.guild, "staff");
+        await context.editReply("Staff roles synced successfully.");
+        break;
+      case "participant":
+        await this.role.syncRoles(context.guild, "participant");
+        await context.editReply("Participant roles synced successfully.");
+        break;
+      default:
+        await Promise.all([
+          this.role.syncRoles(context.guild, "participant"),
+          this.role.syncRoles(context.guild, "staff"),
+        ]);
+        await context.editReply("Roles synced successfully.");
+    }
   }
 }
