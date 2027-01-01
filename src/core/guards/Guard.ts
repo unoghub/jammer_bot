@@ -1,13 +1,16 @@
+import type { ButtonContext } from "../buttons/ButtonContext.ts";
 import type { CommandContext } from "../commands/CommandContext.ts";
 import type { GuardResult } from "./GuardResult.ts";
 
+export type AnyContext = CommandContext | ButtonContext;
+
 export interface Guard<TData = void> {
-  check(context: CommandContext): Promise<GuardResult<TData>>;
+  check(context: AnyContext): Promise<GuardResult<TData>>;
 }
 
 export type AnyGuard = {
   check(
-    context: CommandContext,
+    context: AnyContext,
   ):
     | { allowed: false; message?: string }
     | { allowed: true; data?: unknown }
