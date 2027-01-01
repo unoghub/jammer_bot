@@ -17,7 +17,6 @@ export class TeamModule {
   constructor(
     private readonly membershipRequest: MembershipRequestService,
     private readonly team: TeamService,
-    discord: DiscordClient,
     @inject(TOKENS.Config) config: Config,
     private readonly acceptJoinButton: AcceptJoinButton,
     private readonly denyJoinButton: DenyJoinButton,
@@ -34,7 +33,7 @@ export class TeamModule {
       }
 
       if (!config.discordGuildId) throw new Error("Guild not set in .env");
-      const guild = await discord.client.guilds.fetch(config.discordGuildId);
+      const guild = await this.client.client.guilds.fetch(config.discordGuildId);
 
       await this.acceptJoin(guild, requestData);
     });
@@ -49,7 +48,7 @@ export class TeamModule {
       }
 
       if (!config.discordGuildId) throw new Error("Guild not set in .env");
-      const guild = await discord.client.guilds.fetch(config.discordGuildId);
+      const guild = await this.client.client.guilds.fetch(config.discordGuildId);
 
       await this.denyJoin(guild, requestData);
     });
