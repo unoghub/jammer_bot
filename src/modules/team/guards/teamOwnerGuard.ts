@@ -8,7 +8,7 @@ import type { CommandContext } from "../../../core/commands/CommandContext";
 export class TeamOwnerGuard implements Guard<TeamMembershipState> {
   constructor(private readonly team: TeamService) {}
   async check(context: CommandContext): Promise<GuardResult<TeamMembershipState>> {
-    const ownerMembership = await this.team.fetchMembershipFromUser(context.user.id);
+    const ownerMembership = await this.team.getMembership(context.user.id);
     if (ownerMembership?.isOwner) {
       return {
         allowed: true,

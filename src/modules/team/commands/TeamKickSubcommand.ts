@@ -31,7 +31,7 @@ export class TeamKickSubcommand extends Subcommand {
       await context.editReply("You cannot kick yourself from the team.");
       return;
     }
-    const userMembership = await this.team.fetchMembershipFromUser(targetMember.id);
+    const userMembership = await this.team.getMembership(targetMember.id);
     if (userMembership?.teamId !== ownerMembership.teamId) {
       await context.editReply(`${targetMember.username} is not a member of your team.`);
       return;

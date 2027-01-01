@@ -28,7 +28,7 @@ export class TeamTransferOwnerSubcommand extends Subcommand {
   async execute(context: CommandContext): Promise<void> {
     context.defer(true);
     const targetMember = context.interaction.options.getUser("member", true);
-    const ownerMembership = await this.team.fetchMembershipFromUser(context.user.id);
+    const ownerMembership = await this.team.getMembership(context.user.id);
     // might put a required clause for fetchMembership
     if (ownerMembership === null) {
       await context.editReply("You are not a member of any team.");
@@ -38,7 +38,7 @@ export class TeamTransferOwnerSubcommand extends Subcommand {
       await context.editReply("You cannot transfer to yourself, you're already an owner!");
       return;
     }
-    const userMembership = await this.team.fetchMembershipFromUser(targetMember.id);
+    const userMembership = await this.team.getMembership(targetMember.id);
     if (userMembership?.teamId !== ownerMembership.teamId) {
       await context.editReply(`${targetMember.username} is not a member of your team.`);
       return;

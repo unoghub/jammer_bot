@@ -26,7 +26,7 @@ export class TeamChannelService {
     teamId: string,
     type: "text" | "voice",
   ): Promise<{ channel: TextChannel | VoiceChannel; result: "already_exists" | "success" }> {
-    const category = await this.settings.get("teamCategory")?.get(guild.id);
+    const category = await this.settings.get("teamCategory").get(guild);
     if (!category) {
       throw new Error("Team category is not set");
     }
@@ -102,7 +102,7 @@ export class TeamChannelService {
 
     this.syncChannelPermissions(newChannel as GuildChannel, teamId);
 
-    return { channel: (await newChannel) as TextChannel | VoiceChannel, result: "success" };
+    return { channel: newChannel as TextChannel | VoiceChannel, result: "success" };
   }
 
   async deleteChannel(
@@ -157,7 +157,7 @@ export class TeamChannelService {
   }
 
   async setStaffPermissions(channel: GuildChannel) {
-    const staffRoleId = await this.settings.get("staffRole")?.get(channel.guild.id);
+    const staffRoleId = await this.settings.get("staffRole").get(channel.guild);
 
     if (!staffRoleId) return;
 
@@ -190,7 +190,7 @@ export class TeamChannelService {
 
   async syncUserPermissions(guild: Guild, userId: string) {
     const team = container.resolve(TeamService);
-    const membership = await team.fetchMembershipFromUser(userId);
+    const membership = await team.getMembership(userId);
 
     if (!membership) return;
 

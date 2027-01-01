@@ -1,4 +1,4 @@
-import type { Guild, User } from "discord.js";
+import type { GuildMember, User } from "discord.js";
 import { container, injectable } from "tsyringe";
 import { DatabaseService } from "../../../infrastructure/database/DatabaseService";
 import { jamTeamMembers, jamTeams } from "../../../infrastructure/database/schema";
@@ -11,6 +11,9 @@ export type TeamMembershipState = {
   teamId: string;
   isOwner: boolean;
 };
+
+export type TeamData = typeof jamTeams.$inferSelect;
+export type MemberData = typeof jamTeamMembers.$inferSelect;
 
 @injectable()
 export class TeamService {
@@ -49,38 +52,48 @@ export class TeamService {
     return data.name;
   }
 
+  async getTeam(teamId: string): Promise<TeamData | null> {
+    const db = this.db.db;
+    const team = await db.query.jamTeams.findFirst({
+      where: eq(jamTeams.teamId, teamId),
+    });
+    return team ?? null;
+  }
+
   async addTeamMember(
-    guild: Guild,
-    userId: string,
+    member: GuildMember,
     teamId: string,
     owner: boolean = false,
-  ): Promise<"success" | "already_member"> {
+  ): Promise<TeamMembershipState | "MEMBER_OF_THIS_TEAM" | "MEMBER_OF_ANOTHER_TEAM"> {
     const db = this.db.db;
 
-    const result = await db
+    const [result] = await db
       .insert(jamTeamMembers)
       .values({
         teamId,
-        userId: userId,
+        userId: member.id,
         isOwner: owner,
       })
       .onConflictDoNothing({ target: jamTeamMembers.userId })
-      .returning({
-        userId: jamTeamMembers.userId,
-        teamId: jamTeamMembers.teamId,
-      })
-      .get();
+      .returning();
 
     if (result) {
-      container.resolve(TeamChannelService).syncUserPermissions(guild, userId);
+      container.resolve(TeamChannelService).syncUserPermissions(member.guild, member.id);
+      return result;
     }
-    return result ? "success" : "already_member";
+
+    const existingMembership = await this.getMembership(member.id);
+    if (existingMembership?.teamId === teamId) {
+      return "MEMBER_OF_THIS_TEAM";
+    }
+
+    return "MEMBER_OF_ANOTHER_TEAM";
   }
 
   async removeTeamMember(userId: string): Promise<"success" | "not_member" | "team_deleted"> {
     const db = this.db.db;
 
-    const membership = await this.fetchMembershipFromUser(userId);
+    const membership = await this.getMembership(userId);
     if (membership?.isOwner) {
       await db.delete(jamTeams).where(eq(jamTeams.teamId, membership.teamId));
       return "team_deleted";
@@ -96,7 +109,7 @@ export class TeamService {
   }
 
   // TODO : cache this query (well, you should probably cache most queries but this is more important), see TeamService::isTeamOwner().
-  async fetchMembershipFromUser(userId: string): Promise<TeamMembershipState | null> {
+  async getMembership(userId: string): Promise<TeamMembershipState | null> {
     const db = this.db.db;
 
     const [result] = await db
@@ -111,7 +124,7 @@ export class TeamService {
   // NOTE : a slash command that has a guard case and a membership query makes two queries.
   // the way guards are structured makes it difficult to share query results between it and command execution, but caching this query will solve that.
   async isTeamOwner(userId: string): Promise<boolean> {
-    const result = await this.fetchMembershipFromUser(userId);
+    const result = await this.getMembership(userId);
     return result?.isOwner ?? false;
   }
 

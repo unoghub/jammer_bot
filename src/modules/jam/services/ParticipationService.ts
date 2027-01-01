@@ -2,7 +2,7 @@ import { singleton } from "tsyringe";
 import { DatabaseService } from "../../../infrastructure/database/DatabaseService";
 import { jamParticipants } from "../../../infrastructure/database/schema";
 import { eq } from "drizzle-orm";
-import type { GuildMember } from "discord.js";
+import { type GuildMember } from "discord.js";
 
 export type ParticipantData = typeof jamParticipants.$inferSelect;
 

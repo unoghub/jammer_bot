@@ -4,6 +4,7 @@ import {
   ButtonInteraction,
   ButtonStyle,
   ComponentType,
+  GuildMember,
   type ChatInputCommandInteraction,
   type Guild,
   type InteractionEditReplyOptions,
@@ -31,7 +32,10 @@ export class CommandContext {
     }
     return this.interaction.guild;
   }
-  get member() {
+  get member(): GuildMember {
+    if (!this.interaction.member || !(this.interaction.member instanceof GuildMember)) {
+      throw new Error("CommandContext: Interaction member is not a GuildMember");
+    }
     return this.interaction.member;
   }
   get options() {
@@ -75,8 +79,14 @@ export class CommandContext {
       await this.defer(true);
     }
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder().setCustomId("confirm:yes").setLabel("Yes").setStyle(ButtonStyle.Success),
-      new ButtonBuilder().setCustomId("confirm:no").setLabel("No").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder()
+        .setCustomId("__confirm:yes")
+        .setLabel("Yes")
+        .setStyle(ButtonStyle.Success),
+      new ButtonBuilder()
+        .setCustomId("__confirm:no")
+        .setLabel("No")
+        .setStyle(ButtonStyle.Secondary),
     );
 
     await this.interaction.editReply({
@@ -92,7 +102,7 @@ export class CommandContext {
         time: 30_000,
         filter: (button) =>
           button.user.id === this.user.id &&
-          ["confirm:yes", "confirm:no"].includes(button.customId),
+          ["__confirm:yes", "__confirm:no"].includes(button.customId),
       });
     } catch {
       await this.interaction.editReply({

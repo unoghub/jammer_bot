@@ -14,7 +14,7 @@ export class JamModule {
     const participant = await this.participation.register(member, {});
 
     if (participant) {
-      this.role.giveRole(member, "participant");
+      await this.role.giveRole(member, "participant");
       return participant;
     } else {
       return "ALREADY_REGISTERED";
@@ -25,7 +25,7 @@ export class JamModule {
     const participant = await this.participation.unregister(member);
 
     if (participant) {
-      this.role.removeRole(member, "participant");
+      await this.role.removeRole(member, "participant");
       return participant;
     } else {
       return "NOT_REGISTERED";
